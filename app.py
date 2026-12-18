@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field
 
+import olist
 from generation import grounded_answer, interpret
 from sales import report
 from search import POLICIES, search, tokens
@@ -145,6 +146,8 @@ app = FastAPI()
 
 @app.post("/ask")
 def ask(request: Question):
+    if "olist" in tokens(request.question):
+        return olist.answer(request.question)
     callbacks = []
     if os.getenv("LANGFUSE_PUBLIC_KEY"):
         from langfuse.langchain import CallbackHandler

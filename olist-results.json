@@ -1,0 +1,34 @@
+{
+  "sha256": "967e41e04fc306fe604e2a693f488995a8b41e5047418f8a5c8e4abd6deca784",
+  "rows": {
+    "customers": 99441,
+    "orders": 99441,
+    "order_items": 112650,
+    "products": 32951,
+    "order_reviews": 99224,
+    "translation": 71
+  },
+  "delivered_item_brl": "13221498.11",
+  "first_rows": {
+    "category": [
+      "health_beauty",
+      1233131.72
+    ],
+    "monthly": [
+      "2016-09",
+      134.97
+    ],
+    "late": [
+      "SP",
+      1820
+    ],
+    "reviews": [
+      "All reviews",
+      4.086
+    ],
+    "status": [
+      "delivered",
+      96478
+    ]
+  }
+}

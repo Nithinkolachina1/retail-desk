@@ -2,7 +2,42 @@
 
 A store manager asks, “What was east revenue, and how long do customers have for returns?” Retail Desk looks up the policy and runs a sales report. The reply includes the policy filename, the query and the numbers behind the answer.
 
-## Try it locally
+## Explore 99,441 Brazilian orders
+
+Which category led sales? In [Olist's public dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce), health and beauty accounted for R$1,233,131.72 of the R$13,221,498.11 in delivered item sales. The import checks both the monthly and category breakdowns against an independent sum of the raw item prices.
+
+```mermaid
+flowchart LR
+  API[FastAPI] -->|Olist question| Reports[Five SQL reports]
+  ZIP[Olist CSV files] --> Import[Validate and join] --> SQLite[(SQLite)]
+  Reports --> SQLite
+  API -->|Store demo| Graph[LangGraph]
+  Graph --> Search[Policy retrieval]
+  Graph --> MCP[Sales tool]
+  Search --> Evidence[Answer and sources]
+  MCP --> Evidence
+  SQLite --> Evidence
+```
+
+After installing the dependencies below, run the following commands from the repository root.
+
+```sh
+python olist.py
+python check_reports.py
+uvicorn app:app --port 8080
+```
+
+```sh
+curl localhost:8080/ask -H 'Content-Type: application/json' -d '{"session":"demo","question":"Olist sales by category"}'
+```
+
+Include the word **Olist** to use the imported data. Try “Olist monthly sales”, “Olist late deliveries”, “Olist review score” or “Olist order status”. The API returns the full report, its SQL and the archive checksum. Ask for one report at a time. Extra filters such as dates and states are ignored.
+
+The importer reads six CSVs, keeps only reporting fields and stores prices as integer cents. Sales exclude freight and orders without delivered status. Months refer to purchase dates. Late means delivered after the estimated calendar date. São Paulo had the most late deliveries by count (1,820). Review scores average over reviews, including repeat reviews of an order.
+
+The [import results](olist-results.json) record source counts and checks. If Kaggle asks you to sign in, download the original ZIP and run `python olist.py /path/to/archive.zip`. The checksum protects against silently changing the benchmark. Data credit goes to Olist under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The public repository contains aggregate results. The 15 store policies below are fictional and separate from Olist.
+
+## Try the small store demo
 
 Use Python 3.12 and run these commands from this folder.
 
@@ -39,6 +74,6 @@ Redis keeps the last metric for 24 hours. For optional traces, set LANGFUSE_PUBL
 
 ## What the tests cover
 
-The local run passed all eight checks in evaluate.py. Each checks a source and part of the answer. The unit tests also check session isolation, SQL parameters and invented answers. Run `USE_MCP=1 python -m unittest` to exercise the tool server. The full Compose setup still needs an integration run.
+The local run passed all 18 checks in evaluate.py. Each checks a source and part of the answer. The unit tests also check session isolation, SQL parameters and invented answers. Run `USE_MCP=1 python -m unittest` to exercise the tool server. The full Compose setup still needs an integration run.
 
 This demo has no login. Session names are supplied by the caller. Use sample data only. A real installation needs authenticated sessions, document permissions and a separate read-only database role. The planner can misunderstand unsupported filters, such as a city or date range.

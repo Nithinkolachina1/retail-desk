@@ -1,6 +1,16 @@
 from app import Question, ask
 
 cases = [
+    ("Cancellation deadline", "cancellation.md", "packs"),
+    ("Gift cards", "gifts.md", "12 months"),
+    ("Download invoices", "invoices.md", "purchase history"),
+    ("Warranty claims", "warranty.md", "one year"),
+    ("Store pickup", "pickup.md", "five days"),
+    ("Discount codes", "discounts.md", "one promotion"),
+    ("Missing items", "missing.md", "72 hours"),
+    ("Change address", "address.md", "before dispatch"),
+    ("Electronics", "electronics.md", "accessories"),
+    ("Subscriptions", "subscriptions.md", "monthly"),
     ("How long does standard shipping take?", "shipping.md", "3 to 5"),
     ("Can I return this?", "returns.md", "30 days"),
     ("My package is damaged", "damage.md", "48 hours"),
