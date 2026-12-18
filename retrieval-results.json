@@ -1,0 +1,29 @@
+{
+  "bm25": {
+    "correct": 6,
+    "total": 15,
+    "misses": {
+      "address": null,
+      "damage": null,
+      "discounts": null,
+      "electronics": null,
+      "missing": "cancellation.md",
+      "pickup": "subscriptions.md",
+      "refunds": null,
+      "shipping": "pickup.md",
+      "warranty": null
+    }
+  },
+  "hybrid": {
+    "correct": 9,
+    "total": 15,
+    "misses": {
+      "address": "damage.md",
+      "electronics": null,
+      "missing": "cancellation.md",
+      "pickup": "returns.md",
+      "refunds": "returns.md",
+      "shipping": "damage.md"
+    }
+  }
+}

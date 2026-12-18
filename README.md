@@ -77,3 +77,19 @@ Redis keeps the last metric for 24 hours. For optional traces, set LANGFUSE_PUBL
 The local run passed all 18 checks in evaluate.py. Each checks a source and part of the answer. The unit tests also check session isolation, SQL parameters and invented answers. Run `USE_MCP=1 python -m unittest` to exercise the tool server. The full Compose setup still needs an integration run.
 
 This demo has no login. Session names are supplied by the caller. Use sample data only. A real installation needs authenticated sessions, document permissions and a separate read-only database role. The planner can misunderstand unsupported filters, such as a city or date range.
+
+## How well does search handle paraphrases?
+
+The 18 functional checks use straightforward wording. A separate experiment asks one indirect question for each policy and checks the first source returned. For example, “Can I stack two coupons?” should find discounts.md.
+
+| Search method | Correct policy out of 15 |
+| --- | ---: |
+| BM25 with simple synonyms | 6 |
+| Original hybrid search | 3 |
+| Revised hybrid search | 9 |
+
+The [original run](retrieval-before.json) let documents with no matching keywords gain points from their filename order. It also rejected many candidates based on a raw reranker score. The [revised run](retrieval-results.json) indexes titles, only rewards positive lexical matches, reranks eight candidates and uses a cosine similarity floor for answers without keyword matches. Six questions still failed, including one that confused a refund with a return.
+
+These questions guided the changes. Treat them as development checks. For a fresh test, collect independently written questions and include cases where no policy applies.
+
+Run `pip install -r hybrid-requirements.txt` and `python retrieval_eval.py`. This uses in-memory Qdrant with the same embedding model and cross-encoder as the service. Set EMBED_MODEL and RANK_MODEL to local model directories for offline runs. The full Docker stack still needs a separate integration test.

@@ -14,7 +14,10 @@ def tokens(text):
     return re.findall("[a-z]+", text.lower())
 
 
-index = BM25Okapi([tokens(t) for t in POLICIES.values()])
+PASSAGES = [
+    f"{Path(name).stem.title()} policy. {body}" for name, body in POLICIES.items()
+]
+index = BM25Okapi([tokens(t) for t in PASSAGES])
 
 
 @lru_cache
@@ -22,9 +25,14 @@ def models():
     from qdrant_client import QdrantClient, models
     from sentence_transformers import CrossEncoder, SentenceTransformer
 
-    encoder = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
-    ranker = CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")
-    db = QdrantClient(url=os.environ["QDRANT_URL"])
+    encoder = SentenceTransformer(
+        os.getenv("EMBED_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
+    )
+    ranker = CrossEncoder(
+        os.getenv("RANK_MODEL", "cross-encoder/ms-marco-MiniLM-L6-v2")
+    )
+    url = os.environ["QDRANT_URL"]
+    db = QdrantClient(":memory:") if url == ":memory:" else QdrantClient(url=url)
     if not db.collection_exists("policies"):
         db.create_collection(
             "policies",
@@ -36,7 +44,7 @@ def models():
         "policies",
         points=[
             models.PointStruct(id=i, vector=v.tolist())
-            for i, v in enumerate(encoder.encode(list(POLICIES.values())))
+            for i, v in enumerate(encoder.encode(PASSAGES))
         ],
     )
     return encoder, ranker, db
@@ -62,23 +70,26 @@ def search(question):
     ids = sorted(range(len(scores)), key=lambda i: -scores[i])
     if os.getenv("QDRANT_URL"):
         encoder, ranker, db = models()
-        dense = [
-            p.id
-            for p in db.query_points(
-                "policies", query=encoder.encode(question).tolist(), limit=len(ids)
-            ).points
-        ]
-        # Reciprocal ranks keep the two score scales independent.
-        candidates = sorted(
-            ids,
-            key=lambda i: 1 / (60 + ids.index(i)) + 1 / (60 + dense.index(i)),
-            reverse=True,
-        )[:3]
-        relevance = ranker.predict(
-            [(question, list(POLICIES.values())[i]) for i in candidates]
-        )
-        if max(relevance) < 0:
+        matches = db.query_points(
+            "policies", query=encoder.encode(question).tolist(), limit=len(ids)
+        ).points
+        dense = {
+            p.id: (rank, p.score)
+            for rank, p in enumerate(matches)
+            if 0 <= p.id < len(ids)
+        }
+
+        # A zero BM25 score gives no evidence. Ties there used to favor filenames.
+        def fusion(i):
+            semantic = 1 / (60 + dense[i][0]) if i in dense else 0
+            lexical = 1 / (60 + ids.index(i)) if scores[i] > 0 else 0
+            return semantic + lexical
+
+        candidates = sorted(ids, key=fusion, reverse=True)[:8]
+        relevance = ranker.predict([(question, PASSAGES[i]) for i in candidates])
+        best = candidates[relevance.argmax()]
+        if scores[best] <= 0 and dense.get(best, (0, 0))[1] < 0.20:
             return None
-        return list(POLICIES)[candidates[relevance.argmax()]]
+        return list(POLICIES)[best]
     if scores[ids[0]] > 0:
         return list(POLICIES)[ids[0]]
